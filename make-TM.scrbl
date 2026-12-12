@@ -11,15 +11,31 @@
   (for-syntax racket))
 
 @(define-syntax-rule
-  (Interaction x ...)
-  (interaction
-   #:eval
+   (Interaction x ...)
+   (interaction/no-prompt
+     #:eval
+     (make-base-eval
+       #:pretty-print? #f
+       #:lang
+       '(begin
+          (require racket "make-TM.rkt")
+          (print-reader-abbreviations #f)))
+     x ...))
+
+@(define-syntax-rule
+   (Interaction* x ...)
+   (interaction/no-prompt #:eval evaller x ...))
+
+@(define (make-evaller)
    (make-base-eval
-    #:lang
-    '(begin
-      (require racket "make-TM.rkt")
-      (print-reader-abbreviations #f)
-      (print-as-expression #f))) x ...))
+     #:pretty-print? #f
+     #:lang
+     '(begin
+        (require racket "make-TM.rkt")
+        (print-reader-abbreviations #f))))
+
+@(define (reset-Interaction*) (set! evaller (make-evaller)))
+@(define evaller (make-evaller))
 
 @; With thanks to Dupéron Georges
 @(define (defform-remove-empty-lines the-defform)
@@ -62,7 +78,7 @@
 
 @title[#:version ""]{Turing-machines}
 @author{Jacob J. A. Koot}
-@(defmodule turing/make-TM #:packages ())
+@(defmodule "make-TM.rkt" #:packages ())
 
 @section{Introduction}
 
@@ -1120,7 +1136,7 @@ There are two recurrent relations starting with @nonbreaking{C@subscript{0} = 1}
 @bold{@larger{Σ}}@subscript{(k=0@bold{:}n)}(C@subscript{k}C@subscript{n@subscript{@ttt{-}}k})}.
 See @hyperlink["https://en.wikipedia.org/wiki/Catalan_number" "Catalan numbers"].}
 
-@Interaction[
+@Interaction*[
 (define rules
   (code:comment "state 0")
   (code:comment "accept empty input.")
@@ -1218,7 +1234,7 @@ or, if no @rack[0] can be found, a @rack[1] is added at the end.
 After all parentheses have been processed,
 the counter is checked to be zero.
 
-@Interaction[
+@Interaction*[
 (define rules
 '(
   (code:comment "Check the input.")
@@ -1280,6 +1296,8 @@ the counter is checked to be zero.
  (define ok (= counter (Catalan (/ k 2))))
  (printf "k=~s, count=~s, ok=~s~n" k counter ok)
  ok)]
+
+@(reset-Interaction*)
 
 @subsection[#:tag "Inserting symbols"]{Inserting symbols}
 
@@ -1527,7 +1545,7 @@ It also would complicate coding the shift of cells to the right.
 The subroutine uses a mark @rack['M] indicating to which cell it must move
 the tape-head before returning. This mark must not occur in the input.
 
-@interaction[
+@Interaction[
 (define registers
  '(#:state          (code:comment "Primary state.")
    #:current-symbol (code:comment "Current tape-symbol.")
@@ -1630,7 +1648,7 @@ The following @seclink["Additional registers" "registers"] are used:
  (list @rack[#:arg]    ":" "Tape-symbol to be inserted.")
  (list @rack[#:return] ":" "Primary state to be assumed after insertion."))]
 
-@interaction0[
+@Interaction[
 (require "make-TM.rkt" racket)
 
 (define registers '(#:state #:bus #:prev #:return #:arg  #:from #:onto #:thrd))
